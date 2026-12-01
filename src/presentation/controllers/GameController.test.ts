@@ -121,6 +121,22 @@ describe('GameController: завершение уровня', () => {
     vi.stubGlobal('cancelAnimationFrame', () => undefined);
   });
 
+  it('демо не перезапускается, если пришли те же карты', () => {
+    // Меню успело запустить демо-карту, а воркер прислал набор, где первая
+    // карта — та же самая: новой волны быть не должно.
+    const { game, renderer } = setup(true);
+    const rows = ['#####', '#R.r#', '#Y.y#', '#####'];
+    game.startLevel(createLevelFromData(0, 0, rows));
+    const before = renderer.creates;
+
+    game.setDemoLevels([rows]);
+    expect(renderer.creates).toBe(before);
+
+    // Другая карта — законный перезапуск.
+    game.setDemoLevels([['######', '#R..r#', '#Y..y#', '######']]);
+    expect(renderer.creates).toBe(before + 1);
+  });
+
   it('старт уровня проигрывает одну волну появления, а не две', () => {
     // Контроллер создаётся с запасным уровнем в состоянии `create`: анимация
     // этого состояния не запускается, иначе перед настоящим уровнем успевала

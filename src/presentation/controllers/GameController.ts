@@ -210,8 +210,10 @@ export class GameController {
 
   /**
    * Подменить фон меню демо-уровнями эпизода (приходят из воркера): короткие
-   * лёгкие карты с его механиками. Если меню открыто — перезапускаем демо с
-   * первой карты, если игра идёт — просто запоминаем на следующий возврат.
+   * лёгкие карты с его механиками. Если игра идёт — просто запоминаем набор на
+   * следующий возврат в меню. Если меню открыто — начинаем набор с первой
+   * карты, но только когда на экране другая карта: иначе текущая волна
+   * доигрывается без перезапуска.
    */
   setDemoLevels(rows: string[][]): void {
     const levels = rows
@@ -219,10 +221,14 @@ export class GameController {
       .map((levelRows) => createLevelFromData(0, 0, levelRows));
     if (levels.length === 0) return;
     this.demoLevels = levels;
-    if (this.isDemo) {
-      this.demoIndex = 0;
-      this.startDemoLevel();
+    if (!this.isDemo) return;
+    // Демо уже показывает эту самую карту (кэш эпизода совпал с тем, что
+    // запустил `setDemo`): перезапуск дал бы вторую волну появления подряд.
+    if (levelSeed(this.gameActor.getSnapshot().context.level) === levelSeed(levels[0])) {
+      return;
     }
+    this.demoIndex = 0;
+    this.startDemoLevel();
   }
 
   /** Запуск уровня (NEXT_LEVEL/RESET/SELECT_LEVEL/RESUME). */
