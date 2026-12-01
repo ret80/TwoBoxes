@@ -7,6 +7,7 @@ import {
   isMechanicRequired,
   mechanicsInSolution,
   trapMetrics,
+  trapReleaseMetrics,
 } from './mechanic-proof';
 
 /**
@@ -136,10 +137,28 @@ export function acceptCandidate(candidate: Candidate, options: AcceptOptions): A
   // генерируется целиком).
   const proven =
     options.requireMechanics === false
-      ? candidate.modules.filter((module) => module.id === 'trap')
+      ? candidate.modules.filter(
+          (module) => module.id === 'trap' || module.id === 'trapRelease',
+        )
       : candidate.modules;
   for (const module of proven) {
     if (!isMechanicRequired(candidate.level, [module.id], analysis.solution.length)) {
+      return { ok: false, reason: 'mechanic-not-required' };
+    }
+  }
+
+  // Прототип «ловушка + кнопка»: кнопка обязана участвовать в **каждом**
+  // прохождении, а не только в кратчайшем. Выключаем освобождение — если
+  // решение всё равно есть, уровень проходится без кнопки. Сначала дешёвая
+  // проверка по найденному решению: без входа в ловушку и нажатия кнопки
+  // доказывать нечего.
+  if (candidate.modules.some((module) => module.id === 'trapRelease')) {
+    const usage = trapReleaseMetrics(candidate.level, analysis.solution);
+    if (usage.holds < 1 || usage.presses < 1 || usage.releases < 1) {
+      return { ok: false, reason: 'mechanic-untouched' };
+    }
+    const withoutRelease = analyzeLevel(candidate.level, { forbidRelease: true });
+    if (withoutRelease.kind !== 'unsolvable') {
       return { ok: false, reason: 'mechanic-not-required' };
     }
   }

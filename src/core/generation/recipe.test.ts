@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import type { MechanicId } from './mechanics';
 import {
   EPISODE_ATTEMPTS,
+  FALLBACK_ATTEMPT,
   RECIPE_VERSION,
   decodeAttempt,
   levelSeedAt,
 } from './recipe';
-import { generateEpisodeLevelRecipe } from './level-generator';
+import { generateEpisodeLevelRecipe, rebuildEpisodeLevel } from './level-generator';
 
 const hash = (rows: string[]): string => {
   let h = 0x811c9dc5;
@@ -26,6 +27,19 @@ describe('рецепт уровня', () => {
     expect(decodeAttempt(0x2b0b2, 5, 12345)).toBeNull();
     expect(decodeAttempt(0x2b0b2, 5, levelSeedAt(0x2b0b2, 6, 0))).toBeNull();
   });
+
+  it('последняя попытка без механик воспроизводится из своего сида', () => {
+    // Страховка эпизодов: если честная раскладка не нашлась ни на одном сиде,
+    // уровень собирается без темы. Такая карта должна пересобираться по сиду и
+    // не содержать клеток механик.
+    const seed = levelSeedAt(0x2b0b2, 5, FALLBACK_ATTEMPT);
+    expect(decodeAttempt(0x2b0b2, 5, seed)).toBe(FALLBACK_ATTEMPT);
+    expect(decodeAttempt(0x2b0b2, 5, levelSeedAt(0x2b0b2, 5, FALLBACK_ATTEMPT + 1))).toBeNull();
+
+    const rows = rebuildEpisodeLevel(0x2b0b2, 5, 8, ['portal'], seed);
+    expect(rows).not.toBeNull();
+    expect(rows!.join('')).not.toMatch(/[ab]/);
+  }, 60_000);
 
   it('не меняет карты фиксированных сидов незаметно', () => {
     // Снапшот карт: если правка кривой/`rng` меняет уровень, тест падает и

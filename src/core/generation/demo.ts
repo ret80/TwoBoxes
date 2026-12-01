@@ -28,6 +28,8 @@ export function generateDemoLevel(
       candidates: 2,
       buildAttempts: 60,
       mechanics,
+      // Фон меню — не эпизод: любая карта с механикой лучше, чем исключение.
+      relaxedFallback: true,
     });
     if (generated) return generated.rows;
   }

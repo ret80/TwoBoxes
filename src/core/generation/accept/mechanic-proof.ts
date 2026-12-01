@@ -82,22 +82,21 @@ export function trapMetrics(level: Level, solution: Position[]): TrapMetrics {
 }
 
 /**
- * Копия уровня, где клетки указанных механик стали обычным полом.
+ * Копия уровня, где выбранные клетки стали обычным полом.
  *
- * Нужна для честной проверки «механика обязательна»: если уровень без неё
- * решается за то же число ходов, механика — декорация. Решатель не меняется:
- * это другой `Level` и тот же `analyze`.
+ * Условие — функция от типа клетки, а не список механик: для прототипа
+ * «ловушка + кнопка» нужно убрать только ловушку, оставив кнопку, и наоборот.
  */
-export function stripMechanics(level: Level, ids: MechanicId[]): Level {
+export function stripCells(
+  level: Level,
+  isStripped: (cell: CellType) => boolean,
+): Level {
   const grid = level.grid.duplicate();
-  const modules = ids.map(getMechanic);
   for (let y = 0; y < level.height; y++) {
     for (let x = 0; x < level.width; x++) {
       const pos = new Position(x, y);
       const cell = grid.get(pos);
-      if (modules.some((module) => module.owns(cell))) {
-        grid.set(pos, CellType.EMPTY);
-      }
+      if (isStripped(cell)) grid.set(pos, CellType.EMPTY);
     }
   }
   return new Level(
@@ -107,6 +106,18 @@ export function stripMechanics(level: Level, ids: MechanicId[]): Level {
     level.boxes.map((box) => ({ pos: box.pos.clone(), color: box.color })),
     level.ends.map((end) => ({ pos: end.pos.clone(), color: end.color })),
   );
+}
+
+/**
+ * Копия уровня, где клетки указанных механик стали обычным полом.
+ *
+ * Нужна для честной проверки «механика обязательна»: если уровень без неё
+ * решается за то же число ходов, механика — декорация. Решатель не меняется:
+ * это другой `Level` и тот же `analyze`.
+ */
+export function stripMechanics(level: Level, ids: MechanicId[]): Level {
+  const modules = ids.map(getMechanic);
+  return stripCells(level, (cell) => modules.some((module) => module.owns(cell)));
 }
 
 /**
@@ -127,4 +138,47 @@ export function isMechanicRequired(
 ): boolean {
   const proof = analyzeLevel(stripMechanics(level, ids), { maxSolutionLength });
   return proof.kind !== 'solved' && proof.kind !== 'tooLarge';
+}
+
+/** Использование прототипа «ловушка + кнопка» на найденном решении. */
+export interface TrapReleaseMetrics {
+  /** Сколько раз кубик въехал в ловушку. */
+  holds: number;
+  /** Сколько раз кубик проехал по кнопке. */
+  presses: number;
+  /** Сколько раз запертый кубик был освобождён. */
+  releases: number;
+}
+
+/** Посчитать ловушки-запирания и нажатия кнопки на уже найденном решении. */
+export function trapReleaseMetrics(
+  level: Level,
+  solution: Position[],
+): TrapReleaseMetrics {
+  let holds = 0;
+  let presses = 0;
+  let releases = 0;
+  let boxes: Box[] = level.boxes.map((box) => ({
+    pos: box.pos.clone(),
+    color: box.color,
+  }));
+  let state = createMechanicState(boxes.length);
+
+  for (const dir of solution) {
+    const wasTrapped = state.trapped;
+    const next = moveBoxes(level, boxes, dir, 0, 0, state);
+    if (!next) break;
+    for (const path of next.paths ?? []) {
+      for (let i = 1; i < path.length; i++) {
+        const cell = level.grid.get(path[i].pos);
+        if (cell === CellType.TRAP_HOLD) holds++;
+        if (cell === CellType.RELEASE) presses++;
+      }
+    }
+    if (wasTrapped !== null && next.mechanicState?.trapped === null) releases++;
+    boxes = next.boxes;
+    state = next.mechanicState ?? state;
+  }
+
+  return { holds, presses, releases };
 }

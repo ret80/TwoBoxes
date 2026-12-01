@@ -92,6 +92,9 @@ export function generateTestLevel(options: TestLevelOptions): GeneratedLevel | n
       candidates: 4,
       buildAttempts: 100,
       mechanics: options.mechanics,
+      // Отладка показывает механику, а не доказывает её необходимость:
+      // без запасного прохода часть сидов просто не собиралась бы.
+      relaxedFallback: true,
       progress: t,
     });
     if (generated) return generated;

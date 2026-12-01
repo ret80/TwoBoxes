@@ -1,6 +1,7 @@
 import { Position } from '../types/position';
 import { buildSwapLevel } from './build/swap-builder';
 import { buildTrapGateCandidate } from './build/trap-gate';
+import { buildTrapReleaseCandidate } from './build/trap-release';
 import { buildWalkCandidate } from './build/walk-builder';
 import { acceptCandidate, type AcceptedCandidate } from './accept/criteria';
 import type { PatternKind } from './patterns';
@@ -79,6 +80,15 @@ export interface GenerateLevelOptions {
    * кубиков местами через портал, и маршрута без обмена быть не должно.
    */
   requirePortalSwap?: boolean;
+  /**
+   * Разрешить запасной проход с декоративной механикой, если строгая
+   * раскладка не нашлась за весь бюджет. Нужен отладочным уровням и фону
+   * меню: им важна любая карта с механикой, а не гарантия её необходимости
+   * (в эпизодах такой запасной проход убран). На переключатель не влияет: у
+   * него в ветке свой расслабленный проход, без которого не собираются
+   * поздние уровни эпизода 5.
+   */
+  relaxedFallback?: boolean;
 }
 
 /**
@@ -98,9 +108,18 @@ export function generateLevel(options: GenerateLevelOptions): GeneratedLevel | n
   const patterns = options.patterns ?? [];
   const budget = options.budget ?? Math.round(size * size * 0.55);
   const progress = Math.min(1, Math.max(0, options.progress ?? 0.5));
-  const hasTrap = modules.some((module) => module.id === 'trap');
   const targetCandidates = Math.max(1, options.candidates ?? 1);
   const attempts = Math.max(1, options.buildAttempts ?? BUILD_ATTEMPTS);
+  /**
+   * Строитель с «воротами»: у прототипа «ловушка + кнопка» свой, у ловушек-
+   * таймеров — обычный. Если геометрия не сложилась, тот же attempt повторяем
+   * общим блужданием — поэтому запасной вызов остаётся ниже.
+   */
+  const trapBuilder = modules.some((module) => module.id === 'trapRelease')
+    ? buildTrapReleaseCandidate
+    : modules.some((module) => module.id === 'trap')
+      ? buildTrapGateCandidate
+      : null;
 
   // Запас пути генератора: BFS должен иметь место найти короткий обход.
   const initialWalkMoves = maxMoves + 1;
@@ -127,13 +146,8 @@ export function generateLevel(options: GenerateLevelOptions): GeneratedLevel | n
         progress,
         switchGate,
       };
-      // Ловушки строим через «ворота»: они дают осмысленную задержку чаще,
-      // чем случайная клетка на маршруте. Если геометрия не сложилась — тот
-      // же attempt повторяем обычным способом.
-      let outcome = hasTrap
-        ? buildTrapGateCandidate(context)
-        : buildWalkCandidate(context);
-      if (!outcome.ok && hasTrap) outcome = buildWalkCandidate(context);
+      let outcome = trapBuilder ? trapBuilder(context) : buildWalkCandidate(context);
+      if (!outcome.ok && trapBuilder) outcome = buildWalkCandidate(context);
       if (!outcome.ok) continue;
 
       const verdict = acceptCandidate(outcome.candidate, {
@@ -179,10 +193,26 @@ export function generateLevel(options: GenerateLevelOptions): GeneratedLevel | n
       collect(0, attempts, false, 'single');
     }
   } else {
-    const strictEnd = Math.min(attempts, Math.max(20, Math.round(attempts * 0.45)));
-    collect(0, strictEnd, modules.length > 0);
-    if (accepted.length === 0 && attempts > strictEnd) {
-      collect(strictEnd, attempts, false);
+    if (modules.length === 0) {
+      // Классические уровни: проверять нечего, но граница бюджета остаётся.
+      // Это не два одинаковых прохода: второй запускается только когда первый
+      // не нашёл ни одного кандидата. Если что-то нашлось, поиск дальше не
+      // идёт, и от этого зависит выбор кандидата (снапшот `recipe.test.ts`).
+      const strictEnd = Math.min(attempts, Math.max(20, Math.round(attempts * 0.45)));
+      collect(0, strictEnd, false);
+      if (accepted.length === 0 && attempts > strictEnd) {
+        collect(strictEnd, attempts, false);
+      }
+    } else {
+      // Весь бюджет уровня идёт со строгой приёмкой: механика обязана быть
+      // нужной. Расслабленный проход здесь убран — он заканчивался картой с
+      // декоративной механикой, а следующая попытка эпизода (другой сид) почти
+      // всегда даёт честную карту. Если за все попытки строгой раскладки нет,
+      // эпизод честно падает при генерации, а не подсовывает пустую механику.
+      collect(0, attempts, true);
+      if (accepted.length === 0 && options.relaxedFallback) {
+        collect(0, attempts, false);
+      }
     }
   }
 
