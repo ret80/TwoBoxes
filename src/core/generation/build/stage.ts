@@ -39,10 +39,11 @@ const indexOf = (pos: Position, size: number): number => pos.y * size + pos.x;
 
 const walkKey = (boxes: Box[], state: MechanicState): string =>
   `${boxes.map((box) => positionKey(box.pos)).join('|')}#` +
-  `${state.locks.join(',')}#${state.rotorFlip ? 1 : 0}`;
+  `${state.locks.join(',')}#${state.rotorFlip ? 1 : 0}#${state.trapped ?? '-'}`;
 
 function stateChanged(before: MechanicState, after: MechanicState): boolean {
   if (before.rotorFlip !== after.rotorFlip) return true;
+  if (before.trapped !== after.trapped) return true;
   if (before.locks.length !== after.locks.length) return true;
   for (let i = 0; i < before.locks.length; i++) {
     if (before.locks[i] !== after.locks[i]) return true;
@@ -89,9 +90,10 @@ export function continueWalk(
     pos: box.pos.clone(),
     color: box.color,
   }));
-  let state = {
+  let state: MechanicState = {
     locks: [...startState.locks],
     rotorFlip: startState.rotorFlip,
+    trapped: startState.trapped,
   };
   const dirs: Position[] = [];
   const route: RouteCell[] = [];

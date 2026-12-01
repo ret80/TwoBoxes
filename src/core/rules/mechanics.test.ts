@@ -212,6 +212,7 @@ describe('mechanic rules', () => {
     const next = moveBoxes(level, level.boxes, DIRS.right, 0, 0, {
       locks: [0],
       rotorFlip: true,
+      trapped: null,
     });
 
     // Без переключателя угол вёл вниз, с ним — вверх.
@@ -282,7 +283,7 @@ describe('mechanic rules', () => {
       DIRS.up,
       1,
       0,
-      { locks: [0], rotorFlip: true },
+      { locks: [0], rotorFlip: true, trapped: null },
     );
     expect(second?.boxes[0].pos.x).toBe(1);
     expect(second?.boxes[0].pos.y).toBe(1);
@@ -408,7 +409,7 @@ describe('mechanic rules', () => {
       { pos: new Position(2, 3), color: ColorType.ONE },
     ];
     // Жёлтый заперт ловушкой и этот ход пропускает.
-    const next = moveBoxes(level, boxes, DIRS.right, 0, 0, { locks: [1, 0], rotorFlip: false })!;
+    const next = moveBoxes(level, boxes, DIRS.right, 0, 0, { locks: [1, 0], rotorFlip: false, trapped: null })!;
     expect(`${next.boxes[0].pos.x},${next.boxes[0].pos.y}`).toBe('3,1');
     expect(`${next.boxes[1].pos.x},${next.boxes[1].pos.y}`).toBe('3,3');
     expect(next.paths![1].some((point) => point.teleport)).toBe(false);

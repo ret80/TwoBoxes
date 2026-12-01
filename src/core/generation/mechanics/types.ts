@@ -7,7 +7,15 @@ import type { Position } from '../../types/position';
  * полу. Сами правила входа живут в `moveBoxes`, поэтому решатель, подсказка и
  * игра всегда используют одну и ту же семантику.
  */
-export type MechanicId = 'portal' | 'trap' | 'rotator' | 'gyro' | 'switch' | 'oneWay';
+export type MechanicId =
+  | 'portal'
+  | 'trap'
+  | 'rotator'
+  | 'gyro'
+  | 'switch'
+  | 'oneWay'
+  /** Прототип: ловушка-запирание плюс кнопка освобождения. */
+  | 'trapRelease';
 
 /** Клетка, по которой прошёл кубик, и направление входа в неё. */
 export interface RouteCell {

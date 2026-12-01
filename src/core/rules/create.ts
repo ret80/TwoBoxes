@@ -67,6 +67,12 @@ export function createLevelFromData(
         case 'T':
           grid.set(pos, CellType.TRAP_2);
           break;
+        case 'h':
+          grid.set(pos, CellType.TRAP_HOLD);
+          break;
+        case 'o':
+          grid.set(pos, CellType.RELEASE);
+          break;
         case 'c':
           grid.set(pos, CellType.GYRO_CW);
           break;

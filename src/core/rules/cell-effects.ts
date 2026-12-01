@@ -16,6 +16,10 @@ export enum CellEffect {
   GYRO_CW = 3,
   GYRO_CCW = 4,
   ROTOR_ELBOW = 5,
+  /** Ловушка-запирание: кубик стоит, пока не нажата кнопка. */
+  HOLD = 6,
+  /** Кнопка освобождения: снимает `trapped` с запертого кубика. */
+  RELEASE = 7,
 }
 
 const EFFECT_BY_CELL: Record<number, CellEffect> = {
@@ -32,6 +36,8 @@ const EFFECT_BY_CELL: Record<number, CellEffect> = {
   [CellType.ROTOR_ELBOW_RIGHT_CCW]: CellEffect.ROTOR_ELBOW,
   [CellType.ROTOR_ELBOW_DOWN_CCW]: CellEffect.ROTOR_ELBOW,
   [CellType.ROTOR_ELBOW_LEFT_CCW]: CellEffect.ROTOR_ELBOW,
+  [CellType.TRAP_HOLD]: CellEffect.HOLD,
+  [CellType.RELEASE]: CellEffect.RELEASE,
 };
 
 /** Прямой lookup по числу клетки: без колбэков на каждом шаге. */

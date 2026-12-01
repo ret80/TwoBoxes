@@ -6,6 +6,7 @@ import {
   rotatorMechanic,
   switchMechanic,
   trapMechanic,
+  trapReleaseMechanic,
 } from './modules';
 import type { MechanicId, MechanicModule } from './types';
 
@@ -20,6 +21,7 @@ export const ALL_MECHANICS: MechanicModule[] = [
   gyroMechanic,
   switchMechanic,
   oneWayMechanic,
+  trapReleaseMechanic,
 ];
 
 const BY_ID = new Map<MechanicId, MechanicModule>(
@@ -55,6 +57,10 @@ export function mechanicChar(cell: CellType): string | null {
       return 't';
     case CellType.TRAP_2:
       return 'T';
+    case CellType.TRAP_HOLD:
+      return 'h';
+    case CellType.RELEASE:
+      return 'o';
     case CellType.GYRO_CW:
       return 'c';
     case CellType.GYRO_CCW:

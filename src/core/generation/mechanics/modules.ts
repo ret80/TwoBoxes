@@ -1,5 +1,6 @@
 import { CellType, rotorElbow, rotorElbowExit } from '../../types/cell';
 import type { Position } from '../../types/position';
+import { chooseGate } from './gate';
 import {
   freeIndexes,
   indexPosition,
@@ -8,17 +9,13 @@ import {
   shuffle,
   type FieldDraft,
   type MechanicModule,
+  type RouteCell,
 } from './types';
 
 /** Пара клеток не должна стоять вплотную — иначе это «широкий портал». */
 const PORTAL_MIN_DISTANCE = 4;
 
-function placePortalPair(
-  a: number,
-  b: number,
-  size: number,
-  draft: FieldDraft,
-): boolean {
+function placePortalPair(a: number, b: number, size: number, draft: FieldDraft): boolean {
   const pa = indexPosition(a, size);
   const pb = indexPosition(b, size);
   if (Math.abs(pa.x - pb.x) + Math.abs(pa.y - pb.y) < PORTAL_MIN_DISTANCE) return false;
@@ -80,6 +77,76 @@ export const trapMechanic: MechanicModule = {
   },
 };
 
+/**
+ * Прототип «ловушка + кнопка»: одна ловушка запирает кубик, одна кнопка на
+ * маршруте партнёра освобождает его.
+ *
+ * Ловушка ставится на клетку маршрута одного кубика, кнопка — на маршрут
+ * второго **после** входа: без этого игрок может нажать кнопку раньше, чем
+ * кубик вообще попадёт в ловушку, и кнопка останется декоративной.
+ * Обязательность обеих клеток всё равно проверяет приёмка (`forbidRelease`).
+ *
+ * Это единственное место с критериями пары: строитель прототипа только
+ * вызывает `place` и проверяет, что новое блуждание задело обе клетки.
+ */
+export const trapReleaseMechanic: MechanicModule = {
+  id: 'trapRelease',
+  label: 'Ловушка с кнопкой',
+  description: 'Ловушка запирает кубик и держит его, пока второй кубик не проедет по кнопке.',
+  expectedScore: 70,
+  place(draft, rng) {
+    const freeRoute = (draft.route ?? []).filter(
+      (cell) =>
+        draft.floor[cell.index] === 1 &&
+        !draft.cells.has(cell.index) &&
+        !draft.reserved?.has(cell.index),
+    );
+    const applyPair = (index: number, presses: RouteCell[]): true => {
+      draft.cells.set(index, CellType.TRAP_HOLD);
+      draft.cells.set(pick(presses, rng).index, CellType.RELEASE);
+      return true;
+    };
+    // Кнопка — на маршруте партнёра строго после входа в ловушку: иначе её
+    // нажмут раньше, чем кубик застрянет.
+    const pressesAfter = (box: number, step: number, index: number): RouteCell[] =>
+      freeRoute.filter(
+        (cell) =>
+          cell.box !== undefined &&
+          cell.box !== box &&
+          (cell.step ?? 0) > step &&
+          cell.index !== index,
+      );
+
+    // Первый выбор — ворота на пересечении путей: там задержка меняет
+    // порядок кубиков, а не просто добавляет ходы.
+    const gate = chooseGate(freeRoute, draft.floor, draft.progress ?? 0.5, rng);
+    if (gate) {
+      const presses = pressesAfter(gate.box, gate.step, gate.index);
+      if (presses.length > 0) return applyPair(gate.index, presses);
+    }
+
+    // Запасной вариант того же правила: любая клетка маршрута, после которой
+    // партнёр успевает нажать кнопку. Нужен большим полям, где пересечений
+    // нет; обязательность пары всё равно доказывает приёмка.
+    const loose: Array<{ index: number; box: number; step: number }> = [];
+    const seen = new Set<number>();
+    for (const cell of freeRoute) {
+      if (cell.box === undefined || seen.has(cell.index)) continue;
+      seen.add(cell.index);
+      loose.push({ index: cell.index, box: cell.box, step: cell.step ?? 0 });
+    }
+    const usable = loose
+      .map((hold) => ({ hold, presses: pressesAfter(hold.box, hold.step, hold.index) }))
+      .filter((option) => option.presses.length > 0);
+    if (usable.length === 0) return false;
+    const chosen = pick(usable, rng);
+    return applyPair(chosen.hold.index, chosen.presses);
+  },
+  owns(cell) {
+    return cell === CellType.TRAP_HOLD || cell === CellType.RELEASE;
+  },
+};
+
 const ELBOW_BY_ENTRY: Record<string, Record<'cw' | 'ccw', CellType>> = {
   '0,-1': {
     cw: CellType.ROTOR_ELBOW_UP_CW,
@@ -99,10 +166,7 @@ const ELBOW_BY_ENTRY: Record<string, Record<'cw' | 'ccw', CellType>> = {
   },
 };
 
-function elbowCell(
-  entry: { x: number; y: number },
-  clockwise: boolean,
-): CellType | null {
+function elbowCell(entry: { x: number; y: number }, clockwise: boolean): CellType | null {
   return ELBOW_BY_ENTRY[`${entry.x},${entry.y}`]?.[clockwise ? 'cw' : 'ccw'] ?? null;
 }
 
@@ -148,9 +212,7 @@ export const rotatorMechanic: MechanicModule = {
       const options = ([true, false] as const).filter((clockwise) => {
         const cell = elbowCell(entry, clockwise);
         if (cell === null) return false;
-        const exit = clockwise
-          ? { x: -entry.y, y: entry.x }
-          : { x: entry.y, y: -entry.x };
+        const exit = clockwise ? { x: -entry.y, y: entry.x } : { x: entry.y, y: -entry.x };
         const pos = indexPosition(index, draft.size);
         const next = (pos.y + exit.y) * draft.size + (pos.x + exit.x);
         return draft.floor[next] === 1 && !draft.cells.has(next);
@@ -182,10 +244,7 @@ export const gyroMechanic: MechanicModule = {
     if (free.length < 2) return false;
     const count = Math.min(free.length, 2 + Math.floor(rng() * 3));
     for (let i = 0; i < count; i++) {
-      draft.cells.set(
-        free[i],
-        rng() < 0.5 ? CellType.GYRO_CW : CellType.GYRO_CCW,
-      );
+      draft.cells.set(free[i], rng() < 0.5 ? CellType.GYRO_CW : CellType.GYRO_CCW);
     }
     return true;
   },
@@ -203,9 +262,7 @@ export const switchMechanic: MechanicModule = {
   expectedScore: 83,
   requires: ['rotator'],
   place(draft, rng) {
-    const route = [...(draft.route ?? [])].sort(
-      (a, b) => (a.step ?? 0) - (b.step ?? 0),
-    );
+    const route = [...(draft.route ?? [])].sort((a, b) => (a.step ?? 0) - (b.step ?? 0));
     // Переключатель ставим перед углом, у которого можно закрыть
     // «неперевёрнутый» выход. Так кнопка меняет не только картинку: без неё
     // кубик упирается в стену на выходе угла. Кандидатов может быть много;

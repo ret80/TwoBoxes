@@ -89,6 +89,11 @@ export interface AnalysisOptions {
    * проверяется, что уровень проходим только обменом.
    */
   forbidPortalSwaps?: boolean;
+  /**
+   * Кнопка освобождения не работает. Если и так находится решение, значит,
+   * кнопка не обязательна на прохождении.
+   */
+  forbidRelease?: boolean;
   /** Стартовое состояние механик (по умолчанию — чистое). */
   initialState?: MechanicState;
   /**
@@ -119,7 +124,7 @@ function cloneBoxes(boxes: readonly Box[]): Box[] {
 
 function cloneState(state: MechanicState | undefined, boxCount: number): MechanicState {
   return state
-    ? { locks: [...state.locks], rotorFlip: state.rotorFlip }
+    ? { locks: [...state.locks], rotorFlip: state.rotorFlip, trapped: state.trapped }
     : createMechanicState(boxCount);
 }
 
@@ -220,7 +225,9 @@ function search(
     }
 
     for (const dir of DIRECTIONS) {
-      const next = stepBoxes(level, node.boxes, dir, node.state);
+      const next = stepBoxes(level, node.boxes, dir, node.state, {
+        releaseDisabled: options.forbidRelease,
+      });
       if (!next) continue;
       if (options.forbidPortalSwaps && next.portalSwaps) continue;
 

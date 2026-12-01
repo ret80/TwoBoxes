@@ -38,6 +38,9 @@ export enum CellType {
   ONE_WAY_DOWN = 22,
   ONE_WAY_LEFT = 23,
   ONE_WAY_RIGHT = 24,
+  // Прототип «ловушка + кнопка»: ловушка запирает кубик до нажатия кнопки.
+  TRAP_HOLD = 25,
+  RELEASE = 26,
 }
 
 /** Извлечь цвет из клеточного типа; для нецветных клеток возвращает null. */
@@ -86,6 +89,8 @@ export function isMechanicCell(cell: CellType): boolean {
     case CellType.ONE_WAY_DOWN:
     case CellType.ONE_WAY_LEFT:
     case CellType.ONE_WAY_RIGHT:
+    case CellType.TRAP_HOLD:
+    case CellType.RELEASE:
       return true;
     default:
       return false;

@@ -92,6 +92,12 @@ interface ScenePalette {
   portalB: number[];
   trap: number[];
   trapMark: number[];
+  /** Прототип «ловушка + кнопка»: засов и кнопка освобождения. */
+  holdTrap: number[];
+  holdMark: number[];
+  releaseButton: number[];
+  releaseTop: number[];
+  releaseMark: number[];
   rotor: number[];
   rotorMark: number[];
   gyro: number[];
@@ -121,6 +127,11 @@ const PALETTE_LIGHT: ScenePalette = {
   portalB: [0.74, 0.45, 0.84],
   trap: [0.38, 0.3, 0.27],
   trapMark: [0.82, 0.42, 0.34],
+  holdTrap: [0.33, 0.25, 0.26],
+  holdMark: [0.96, 0.66, 0.44],
+  releaseButton: [0.27, 0.66, 0.45],
+  releaseTop: [0.45, 0.83, 0.6],
+  releaseMark: [0.97, 0.99, 0.94],
   rotor: [0.34, 0.57, 0.55],
   rotorMark: [0.94, 0.86, 0.62],
   gyro: [0.38, 0.5, 0.64],
@@ -154,6 +165,11 @@ const PALETTE_DARK: ScenePalette = {
   portalB: [0.8, 0.55, 0.92],
   trap: [0.11, 0.14, 0.14],
   trapMark: [0.92, 0.52, 0.44],
+  holdTrap: [0.16, 0.11, 0.12],
+  holdMark: [1.0, 0.72, 0.48],
+  releaseButton: [0.2, 0.52, 0.35],
+  releaseTop: [0.34, 0.7, 0.47],
+  releaseMark: [0.95, 1.0, 0.95],
   rotor: [0.26, 0.42, 0.385],
   rotorMark: [0.95, 0.89, 0.7],
   gyro: [0.33, 0.46, 0.6],
@@ -1476,6 +1492,31 @@ export class PicoglRenderer implements IRenderer {
                 this.palette.trapMark,
               );
             }
+          } else if (cell === CellType.TRAP_HOLD) {
+            // Засов: тёмная плитка и решётка из трёх полос. Рамку не рисуем:
+            // в изометрии любой замкнутый контур — ромб, и клетка читалась
+            // как площадка цели с цветной обводкой.
+            drawQuad(worldX(x), surface, worldZ(y), 0.68 * scale, this.palette.holdTrap);
+            this.floorBasis(this.basisMatrix, worldX(x), worldZ(y), surface + 0.012, 0);
+            for (const offset of [-0.12, 0, 0.12]) {
+              this.drawBar(
+                this.basisMatrix,
+                offset,
+                -0.22,
+                offset,
+                0.22,
+                0.055,
+                this.palette.holdMark,
+              );
+            }
+          } else if (cell === CellType.RELEASE) {
+            // Кнопка: зелёная плитка и маленькая светлая шляпка-точка.
+            // Крупная светлая вставка превращалась в белый ромб и читалась
+            // как ещё одна цель.
+            drawQuad(worldX(x), surface, worldZ(y), 0.7 * scale, this.palette.releaseButton);
+            this.floorBasis(this.basisMatrix, worldX(x), worldZ(y), surface + 0.012, 0);
+            drawQuad(worldX(x), surface + 0.014, worldZ(y), 0.44 * scale, this.palette.releaseTop);
+            drawQuad(worldX(x), surface + 0.02, worldZ(y), 0.16 * scale, this.palette.releaseMark);
           } else if (cell === CellType.GYRO_CW || cell === CellType.GYRO_CCW) {
             drawQuad(worldX(x), surface, worldZ(y), 0.72 * scale, this.palette.gyro);
             this.floorBasis(this.basisMatrix, worldX(x), worldZ(y), surface + 0.012, 0);
@@ -1689,6 +1730,22 @@ export class PicoglRenderer implements IRenderer {
             centerZ,
             0.12 * width,
             this.palette.trapMark,
+          );
+        }
+      }
+      // Запертый засовом кубик не двигается, а ловушка под ним закрыта им же:
+      // та же решётка на крышке показывает, что кубик придавлен.
+      if (state.mechanicState?.trapped === index) {
+        this.floorBasis(this.basisMatrix, centerX, centerZ, centerY + height / 2 + 0.012, 0);
+        for (const offset of [-0.1, 0, 0.1]) {
+          this.drawBar(
+            this.basisMatrix,
+            offset,
+            -0.17,
+            offset,
+            0.17,
+            0.045,
+            this.palette.holdTrap,
           );
         }
       }

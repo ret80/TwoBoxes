@@ -2,7 +2,7 @@
 
 Головоломка в стиле Sokoban: **все** кубики на поле одновременно скользят в выбранном направлении до упора. Цель — поставить каждый кубик на целевую площадку того же цвета. Порт оригинальной игры на Godot ([bitbucket.org/reTTT/2boxpuzzle](https://bitbucket.org/reTTT/2boxpuzzle)) на TypeScript + picogl (WebGL2).
 
-Документация оригинала: [`docs/game_documentation_2026-11-04.md`](docs/game_documentation_2026-11-04.md). План реализации: [`tasks/implementation_plan_2026-11-04.md`](tasks/implementation_plan_2026-11-04.md). Механики и их оценки: [`tasks/mechanics_2026-11-07.md`](tasks/mechanics_2026-11-07.md).
+Документация оригинала: [`docs/game_documentation_2026-11-04.md`](docs/game_documentation_2026-11-04.md). План реализации: [`tasks/implementation_plan_2026-11-04.md`](tasks/implementation_plan_2026-11-04.md). Механики и их оценки: [`tasks/mechanics_2026-11-07.md`](tasks/mechanics_2026-11-07.md). Ловушки: текущая механика и эксперимент «ловушка + кнопка»: [`docs/trap_mechanic_experiment_2026-12-01.md`](docs/trap_mechanic_experiment_2026-12-01.md).
 
 ## Архитектура
 

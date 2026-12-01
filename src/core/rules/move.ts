@@ -57,6 +57,16 @@ interface Simulation extends StepResult {
   paths: PathPoint[][];
 }
 
+/** Переключатели правил, которые нужны только поиску решений. */
+export interface StepOptions {
+  /**
+   * Кнопка не освобождает запертого кубика. Так доказывается, что кнопка
+   * нужна в каждом решении: если с выключенным освобождением решение есть,
+   * игрок может пройти уровень, не нажимая её.
+   */
+  releaseDisabled?: boolean;
+}
+
 /**
  * Один переход по правилам игры.
  *
@@ -72,14 +82,21 @@ function simulate(
   dir: Position,
   state: MechanicState,
   recordPaths: boolean,
+  options: StepOptions = {},
 ): Simulation | null {
   const nextState = cloneMechanicState(state);
   nextState.locks.length = boxes.length;
   for (let i = 0; i < boxes.length; i++) nextState.locks[i] ??= 0;
 
-  // Списать пропущенный ход у запертых кубиков. Они остаются препятствиями
-  // для остальных и в этом ходе не двигаются.
+  // Кубики, которые стоят этот ход: запертые ловушкой с кнопкой и те, кому
+  // ещё тикает задержка. Запертый кнопочной ловушкой не тикает — его
+  // отпускает только партнёр, поэтому переждать нельзя.
+  const held =
+    nextState.trapped !== null && nextState.trapped < boxes.length
+      ? nextState.trapped
+      : null;
   const locked: boolean[] = boxes.map((_, index) => {
+    if (index === held) return true;
     if (nextState.locks[index] <= 0) return false;
     nextState.locks[index]--;
     return true;
@@ -184,6 +201,14 @@ function simulate(
     // обрабатываются в порядке кубиков, чтобы ход был детерминированным.
     // Портал — исключение: входы копятся и решаются одним проходом, потому что
     // два кубика на парных порталах меняются местами.
+    // Кнопка освобождения срабатывает раньше ловушки в том же ходе: кубик,
+    // которого заперли только что, этот же проход не освобождает.
+    if (options.releaseDisabled !== true) {
+      for (const want of advancing) {
+        if (cellEffect(want.cell) === CellEffect.RELEASE) nextState.trapped = null;
+      }
+    }
+
     const arrivals: PortalArrival[] = [];
     for (const want of advancing) {
       const run = runs[want.index];
@@ -195,6 +220,13 @@ function simulate(
         case CellEffect.TRAP:
           nextState.locks[want.index] = trapLockTurns(want.cell);
           run.moving = false;
+          break;
+        case CellEffect.HOLD:
+          nextState.trapped = want.index;
+          run.moving = false;
+          break;
+        case CellEffect.RELEASE:
+          // Уже обработана выше: важен порядок относительно HOLD.
           break;
         case CellEffect.SWITCH:
           nextState.rotorFlip = !nextState.rotorFlip;
@@ -309,8 +341,9 @@ export function stepBoxes(
   boxes: Box[],
   dir: Position,
   state: MechanicState = createMechanicState(boxes.length),
+  options: StepOptions = {},
 ): StepResult | null {
-  const simulation = simulate(level, boxes, dir, state, false);
+  const simulation = simulate(level, boxes, dir, state, false, options);
   if (!simulation) return null;
   return {
     boxes: simulation.boxes,

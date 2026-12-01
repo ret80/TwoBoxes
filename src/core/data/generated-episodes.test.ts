@@ -15,6 +15,7 @@ const MECHANIC_CHARS: Record<MechanicId, string[]> = {
   gyro: ['c', 'w'],
   switch: ['s'],
   oneWay: ['^', 'v', '<', '>'],
+  trapRelease: ['h', 'o'],
 };
 
 describe('набор эпизодов', () => {
