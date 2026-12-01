@@ -175,8 +175,7 @@ export class GameController {
       : this.episodes.rebuildLevel(level.episodeId, level.levelId);
     if (rows) {
       const rebuilt = createLevelFromData(level.episodeId, level.levelId, rows);
-      // Сравниваем отпечатки: одинаковое содержимое — тот же уровень.
-      if (levelSeed(rebuilt) === levelSeed(level)) {
+      if (this.isShowing(rebuilt)) {
         this.flashSeed(true);
         if (this.testRecipe) this.startTestLevel(rebuilt, this.testLabel);
         else this.startLevel(rebuilt);
@@ -224,11 +223,17 @@ export class GameController {
     if (!this.isDemo) return;
     // Демо уже показывает эту самую карту (кэш эпизода совпал с тем, что
     // запустил `setDemo`): перезапуск дал бы вторую волну появления подряд.
-    if (levelSeed(this.gameActor.getSnapshot().context.level) === levelSeed(levels[0])) {
-      return;
-    }
+    if (this.isShowing(levels[0])) return;
     this.demoIndex = 0;
     this.startDemoLevel();
+  }
+
+  /**
+   * Показывает ли игра ровно эту карту. Сравниваем отпечатки, а не объекты:
+   * та же карта может прийти из воркера отдельным `Level`.
+   */
+  private isShowing(level: Level): boolean {
+    return levelSeed(this.gameActor.getSnapshot().context.level) === levelSeed(level);
   }
 
   /** Запуск уровня (NEXT_LEVEL/RESET/SELECT_LEVEL/RESUME). */
