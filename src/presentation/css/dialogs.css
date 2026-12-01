@@ -245,3 +245,21 @@
   flex: 1 1 0;
   min-width: 0;
 }
+
+/*
+ * Победа в коротком окне (640×360): кнопки встают в поток под панелью.
+ * Абсолютный ряд на уровне иконок меню (74 % высоты) налезал на последнюю
+ * строку статистики — звёзды и текст в rem стали выше, и панель выросла.
+ * Блок идёт после основного правила ряда, иначе оно перебило бы `static`.
+ */
+@media (max-height: 560px) {
+  .dialog[data-dialog='completed'] {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .dialog[data-dialog='completed'] .dialog__actions {
+    position: static;
+    transform: none;
+  }
+}
