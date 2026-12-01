@@ -4,6 +4,7 @@ import { Level } from '../../types/level';
 import { createMechanicState } from '../../types/mechanic-state';
 import { Position } from '../../types/position';
 import { moveBoxes } from '../../rules/move';
+import { analyzeLevel } from '../check/analyzer';
 import { getMechanic, type MechanicId, type MechanicModule } from '../mechanics';
 
 /**
@@ -106,4 +107,24 @@ export function stripMechanics(level: Level, ids: MechanicId[]): Level {
     level.boxes.map((box) => ({ pos: box.pos.clone(), color: box.color })),
     level.ends.map((end) => ({ pos: end.pos.clone(), color: end.color })),
   );
+}
+
+/**
+ * Обязательна ли механика: без её клеток уровень не должен решаться за
+ * `maxSolutionLength` ходов или быстрее.
+ *
+ * Единственная реализация правила для приёмки генератора и для регрессионных
+ * тестов: тест не должен переписывать ту же проверку по-своему, иначе они
+ * разойдутся при первой же правке критерия.
+ *
+ * `tooLarge` — не доказательство необходимости: обход не дошёл до победы в
+ * пределах предохранителя, и утверждать «без механики нельзя» нельзя.
+ */
+export function isMechanicRequired(
+  level: Level,
+  ids: MechanicId[],
+  maxSolutionLength: number,
+): boolean {
+  const proof = analyzeLevel(stripMechanics(level, ids), { maxSolutionLength });
+  return proof.kind !== 'solved' && proof.kind !== 'tooLarge';
 }

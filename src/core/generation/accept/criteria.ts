@@ -3,7 +3,11 @@ import type { Candidate } from '../build/types';
 import { analyzeLevel } from '../check/analyzer';
 import { scoreDifficulty } from '../difficulty';
 import type { MechanicId } from '../mechanics';
-import { mechanicsInSolution, stripMechanics, trapMetrics } from './mechanic-proof';
+import {
+  isMechanicRequired,
+  mechanicsInSolution,
+  trapMetrics,
+} from './mechanic-proof';
 
 /**
  * Приёмка кандидата знает, **почему** отказала.
@@ -122,19 +126,21 @@ export function acceptCandidate(candidate: Candidate, options: AcceptOptions): A
   // «Механика нужна», а не «механику задели»: убираем клетки механики и
   // смотрим, не решается ли уровень без неё не длиннее. Это то же требование,
   // которое уровень-обмен уже выполнял через `forbidPortalSwaps`.
-  if (options.requireMechanics !== false) {
-    for (const module of candidate.modules) {
-      const bare = stripMechanics(candidate.level, [module.id]);
-      const proof = analyzeLevel(bare, {
-        maxSolutionLength: analysis.solution.length,
-      });
-      if (proof.kind === 'solved') {
-        return { ok: false, reason: 'mechanic-not-required' };
-      }
-      // «Граф слишком велик» — не доказательство необходимости.
-      if (proof.kind === 'tooLarge') {
-        return { ok: false, reason: 'mechanic-not-required' };
-      }
+  //
+  // Ловушка проверяется всегда, даже в расслабленном проходе. Уровень, где
+  // без ловушек решение короче, — это «паддинг»: игрок просто добивает
+  // пропущенные ходы, а сама механика ничего не решает (так выглядел уровень
+  // 3-7 с сидом 0x00f9a400: 10 ходов с ловушками против 5 без них). Для
+  // остальных механик расслабленный проход по-прежнему допускается — иначе
+  // поздние эпизоды иногда вообще не собираются (эпизод 5 без него не
+  // генерируется целиком).
+  const proven =
+    options.requireMechanics === false
+      ? candidate.modules.filter((module) => module.id === 'trap')
+      : candidate.modules;
+  for (const module of proven) {
+    if (!isMechanicRequired(candidate.level, [module.id], analysis.solution.length)) {
+      return { ok: false, reason: 'mechanic-not-required' };
     }
   }
 

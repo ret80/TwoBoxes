@@ -33,7 +33,11 @@ class FakeRenderer implements IRenderer {
     onComplete();
   }
 
+  /** Сколько раз запускалась волновая анимация появления уровня. */
+  creates = 0;
+
   animateCreate(_state: RenderState, onComplete: () => void): void {
+    this.creates++;
     onComplete();
   }
 
@@ -115,6 +119,14 @@ describe('GameController: завершение уровня', () => {
   beforeAll(() => {
     vi.stubGlobal('requestAnimationFrame', () => 0);
     vi.stubGlobal('cancelAnimationFrame', () => undefined);
+  });
+
+  it('старт уровня проигрывает одну волну появления, а не две', () => {
+    // Контроллер создаётся с запасным уровнем в состоянии `create`: анимация
+    // этого состояния не запускается, иначе перед настоящим уровнем успевала
+    // проиграться ещё одна волна (сперва один уровень, сразу за ним другой).
+    const { renderer } = setup(false);
+    expect(renderer.creates).toBe(1);
   });
 
   it('в обычной игре показывает диалог и остаётся на уровне', () => {

@@ -125,9 +125,12 @@ export class GameController {
 
     this.gameActor.subscribe((snapshot) => this.onTransition(snapshot));
     this.startLoop();
-    // Подписка не вызывает колбэк для текущего состояния: без этого поле
-    // появлялось сразу, без волновой анимации (create → input).
-    this.onTransition(this.gameActor.getSnapshot());
+    // Текущее состояние запоминаем, но **не** проигрываем: стартовая машина
+    // уже стоит в `create` с запасным уровнем, и запуск анимации здесь давал
+    // вторую волну подряд — сперва запасная карта, следом настоящая. Первый
+    // `START` из `startLevel` сбрасывает `lastState`, поэтому анимация
+    // появления у реального уровня ровно одна.
+    this.lastState = this.gameActor.getSnapshot().value as string;
   }
 
   /** Подписка на старт уровня (демо и тестовые карты не считаются). */
