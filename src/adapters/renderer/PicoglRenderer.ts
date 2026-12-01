@@ -248,6 +248,19 @@ const BOX_Y = PLATFORM_TOP + BOX_HEIGHT / 2;
 const BOX_FLOOR = PLATFORM_TOP;
 
 /**
+ * Парение кубика, запертого запором с кнопкой: он приподнят над клеткой и
+ * покачивается. Метка плена — зазор и покачивание; цвет и размер кубика не
+ * меняются, иначе он теряет цвет-идентичность и выглядит «испачканным».
+ */
+const HOVER_LIFT = 0.34;
+const HOVER_BOB = 0.05;
+const HOVER_BOB_SPEED = 2.1;
+const HOVER_SWAY = 0.035;
+const HOVER_SWAY_SPEED = 1.3;
+/** Скорость, с которой кубик поднимается и опускается при входе/снятии плена. */
+const HOVER_EASING = 7;
+
+/**
  * Тень под платформой. Фон вокруг платформы — «земля»; плита приподнята на
  * PLATFORM_TOP, поэтому её размытый силуэт лежит ниже и чуть смещён — поле
  * читается как парящая плита, а не как наклейка на фоне. В «дырках» поля та
@@ -576,6 +589,11 @@ export class PicoglRenderer implements IRenderer {
 
   private state: RenderState | null = null;
   private boxPos: RenderBoxPos[] = [];
+  /** Фаза покачивания и сглаженный подъём парения — по индексу кубика. */
+  private hoverPhase: number[] = [];
+  private hoverLift: number[] = [];
+  /** Длительность последнего кадра: на ней сглаживается подъём парения. */
+  private lastDt = 0;
   private gridBuf: VertexBuffer | null = null;
   private gridWave = Number.NaN;
   /** Карта, для которой построена сетка: тот же wave у другой карты — не повод не перестроить. */
@@ -1312,6 +1330,7 @@ export class PicoglRenderer implements IRenderer {
       // и огромный dt мгновенно «проглатывал» анимацию появления уровня.
       const dt = Math.min(Math.max((now - this.lastFrameTime) / 1000, 0), 0.05);
       this.lastFrameTime = now;
+      this.lastDt = dt;
       // Пауза остальных кубиков включается кадром позже старта телепорта.
       if (this.portalPausePending && this.portalBlocks > 0) {
         this.portalPausePending = false;
@@ -1688,18 +1707,30 @@ export class PicoglRenderer implements IRenderer {
       const eased = easeOutCubic(progress);
       const scale = animating ? 0.05 + 0.95 * eased : 1;
       const lift = animating ? (1 - eased) * 1.2 : 0;
-      // Запертый ловушкой кубик чуть меньше и темнее: видно, что он пропустит
-      // следующий ход, не открывая отдельной иконки.
+      // Кубик на таймере ловушки чуть меньше и темнее: видно, что он пропустит
+      // следующие ходы, не открывая отдельной иконки. Кубик под запором вместо
+      // этого парит — см. `HOVER_*`.
       const lock = state.mechanicState?.locks[index] ?? 0;
       const locked = lock > 0;
+      const trapped = state.mechanicState?.trapped === index;
       const boxScale = locked ? 0.76 : 0.9;
       const baseColor = b.color === ColorType.ONE ? this.palette.boxOne : this.palette.boxTwo;
       const color = locked ? baseColor.map((c) => c * 0.7) : baseColor;
       // Телепорт меняет форму кубика: множители сечения и высоты из анимации.
       // В момент исчерпания кубика не рисуем вовсе: дальше он уже на выходе.
       if (b.inPortal && (b.sxz <= 0.001 || b.sy <= 0.001)) return;
-      const centerX = b.x - state.width / 2;
-      const centerY = b.inPortal ? b.y : BOX_Y * scale + lift;
+      // Подъём и покачивание сглаживаются по кадрам: вход в плен и снятие
+      // читаются как «всплыл» и «встал на место», а не как мгновенный скачок.
+      const hoverPhase = (this.hoverPhase[index] ?? 0) + (trapped ? this.lastDt : 0);
+      this.hoverPhase[index] = hoverPhase;
+      const hoverTarget = trapped ? 1 : 0;
+      const hoverAt = this.hoverLift[index] ?? 0;
+      const hoverLevel = hoverAt + (hoverTarget - hoverAt) * Math.min(1, this.lastDt * HOVER_EASING);
+      this.hoverLift[index] = hoverLevel;
+      const hover = hoverLevel * (HOVER_LIFT + HOVER_BOB * Math.sin(hoverPhase * HOVER_BOB_SPEED));
+      const sway = hoverLevel * HOVER_SWAY * Math.sin(hoverPhase * HOVER_SWAY_SPEED);
+      const centerX = b.x - state.width / 2 + sway;
+      const centerY = b.inPortal ? b.y : BOX_Y * scale + lift + hover;
       const centerZ = b.z - state.height / 2;
       const width = boxScale * scale * b.sxz;
       const height = BOX_HEIGHT * (locked ? 0.82 : 1) * scale * b.sy;
@@ -1730,22 +1761,6 @@ export class PicoglRenderer implements IRenderer {
             centerZ,
             0.12 * width,
             this.palette.trapMark,
-          );
-        }
-      }
-      // Запертый засовом кубик не двигается, а ловушка под ним закрыта им же:
-      // та же решётка на крышке показывает, что кубик придавлен.
-      if (state.mechanicState?.trapped === index) {
-        this.floorBasis(this.basisMatrix, centerX, centerZ, centerY + height / 2 + 0.012, 0);
-        for (const offset of [-0.1, 0, 0.1]) {
-          this.drawBar(
-            this.basisMatrix,
-            offset,
-            -0.17,
-            offset,
-            0.17,
-            0.045,
-            this.palette.holdTrap,
           );
         }
       }
