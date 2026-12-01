@@ -69,6 +69,18 @@ describe('рецепт уровня', () => {
         mechanics: ['switch'],
         levels: { 0: '4bd0677d', 7: '26aa09a9' },
       },
+      {
+        seed: 0x4d2d4,
+        count: 8,
+        mechanics: ['rotator'],
+        levels: { 0: '2cd4d66f', 7: '358e0d1b' },
+      },
+      {
+        seed: 0x6f4f6,
+        count: 8,
+        mechanics: ['oneWay'],
+        levels: { 0: '9cc25d70', 7: 'a4afb5f9' },
+      },
     ];
 
     for (const testCase of cases) {
