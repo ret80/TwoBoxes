@@ -75,21 +75,21 @@ describe('MenuController: карусель главного меню', () => {
     expect(dy(root, 'play')).toBe('-1');
     expect(dy(root, 'continue')).toBe('0');
 
-    // Возврат боковым шагом на «Играть» пару тоже не переставляет:
-    // кнопка лишь подсвечивается на своём месте.
+    // Возврат боковым шагом в столбец пары пару не переставляет: активной
+    // становится та кнопка, что стоит в центре, то есть якорь.
     ctrl.navigate('right');
-    expect(caption(root)).toBe('Играть');
+    expect(caption(root)).toBe('Продолжить');
     expect(dy(root, 'play')).toBe('-1');
     expect(dy(root, 'continue')).toBe('0');
 
     // Осознанный выбор внутри пары — вот он переставляет кнопки.
     ctrl.navigate('up');
-    expect(caption(root)).toBe('Продолжить');
-    expect(dy(root, 'play')).toBe('-1');
-    ctrl.navigate('up');
     expect(caption(root)).toBe('Играть');
     expect(dy(root, 'play')).toBe('0');
     expect(dy(root, 'continue')).toBe('-1');
+    ctrl.navigate('up');
+    expect(caption(root)).toBe('Продолжить');
+    expect(dy(root, 'play')).toBe('-1');
   });
 
   it('смена языка перестраивает подписи экранов', () => {
