@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "yandex": "tsc && vite build --mode yandex",
+    "itch": "tsc && vite build --base ./",
     "android": "tsc && vite build --mode android && cap sync android",
     "android:assets": "node scripts/android-assets.mjs",
     "android:clean": "bash scripts/android-clean.sh",

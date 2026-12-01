@@ -5,15 +5,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 52px; /* touch target */
-  min-width: 160px;
-  padding: 12px 24px;
+  /* Размеры в rem — они следуют за общим масштабом интерфейса (html font-size),
+     поэтому в маленьком окне кнопка мельче, а на большом не раздувается. */
+  min-height: 3.25rem; /* touch target */
+  min-width: 10rem;
+  padding: 0.75rem 1.5rem;
   border: none;
   border-radius: var(--radius);
   background: var(--color-cream);
   box-shadow: var(--shadow-btn);
   color: var(--color-coffee);
-  font-size: clamp(1rem, 4.2vw, 1.15rem);
+  font-size: 1.15rem;
   font-weight: 600;
   letter-spacing: 0.01em;
   white-space: nowrap;
@@ -56,8 +58,8 @@
 }
 
 .btn--icon {
-  min-width: 48px;
-  padding: 10px 12px;
+  min-width: 3rem;
+  padding: 0.625rem 0.75rem;
 }
 
 /* Кнопка во всю ширину панели (например, разблокировка уровней в отладке) */
@@ -99,17 +101,19 @@
 .lvl-card {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 0.125rem;
   align-items: center;
   justify-content: center;
   width: 100%;
   aspect-ratio: 1;
   border: none;
-  border-radius: 14px;
+  border-radius: 0.875rem;
   background: var(--color-cream);
   box-shadow: var(--shadow-btn);
   color: var(--color-coffee);
-  font-size: clamp(1rem, 4vw, 1.3rem);
+  /* Кегль в rem: цифра на карточке растёт ровно с её размером, а не отдельным
+     клампом — иначе текст масштабировался, а сама кнопка нет. */
+  font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: 0.02em;
   transition:
@@ -161,8 +165,8 @@
 }
 
 .lvl-card__star {
-  width: 13px;
-  height: 13px;
+  width: 0.8rem;
+  height: 0.8rem;
 }
 
 /* Ходы и время лучшего прохождения — мелкой строкой под звёздами. */
@@ -178,9 +182,9 @@
 /* Панели меню и диалогов: без подложки — фон размывается целиком оверлеем */
 .panel {
   border: none;
-  border-radius: 18px;
+  border-radius: 1.125rem;
   background: none;
   box-shadow: none;
-  padding: 20px 22px;
+  padding: 1.25rem 1.375rem;
   color: var(--color-coffee);
 }
