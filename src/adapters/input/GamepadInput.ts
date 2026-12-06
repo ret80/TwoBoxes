@@ -14,8 +14,22 @@ export class GamepadInput {
   private prevButtons: boolean[] = [];
   private rafId = 0;
   private running = false;
+  private viewHandlers: {
+    orbit?: (dx: number, dy: number) => void;
+    resetView?: () => void;
+  } | null = null;
 
-  constructor(private dispatch: Dispatcher) {}
+  constructor(
+    private dispatch: Dispatcher,
+    viewHandlers?: { orbit?: (dx: number, dy: number) => void; resetView?: () => void },
+  ) {
+    this.viewHandlers = viewHandlers ?? null;
+  }
+
+  /** Подключить/заменить обработчики вида правого стика. */
+  setViewHandlers(handlers: { orbit?: (dx: number, dy: number) => void; resetView?: () => void } | null): void {
+    this.viewHandlers = handlers;
+  }
 
   attach(): void {
     if (this.running) return;
@@ -70,6 +84,19 @@ export class GamepadInput {
       [5, InputAction.EPISODE_NEXT], // R1/RB — следующий эпизод в селекторе
       [9, InputAction.PAUSE], // START
     ];
+
+    // Правый стик: вращение уровня (орбита) — каждый кадр, пока отклонён.
+    const rx = pad.axes[2] ?? 0;
+    const ry = pad.axes[3] ?? 0;
+    if (this.viewHandlers?.orbit && (Math.abs(rx) > DEADZONE || Math.abs(ry) > DEADZONE)) {
+      this.viewHandlers.orbit(rx * 0.06, ry * 0.06);
+    }
+
+    // Клик правого стика (edge-triggered) — сброс вида уровня.
+    const rStickPressed = !!pad.buttons[11]?.pressed;
+    if (rStickPressed && !this.prevButtons[11]) {
+      this.viewHandlers?.resetView?.();
+    }
     for (const [idx, action] of buttonActions) {
       const pressed = !!pad.buttons[idx]?.pressed;
       if (pressed && !this.prevButtons[idx]) this.dispatch(action);

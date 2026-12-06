@@ -261,6 +261,24 @@ const game = new GameController(
   (seed) => i18n.t('LVL_SEED', formatLevelSeed(seed)),
 );
 
+// Правый стик геймпада вращает уровень; клик сбрасывает вид.
+(input as unknown as {
+  setViewHandlers(h: { orbit?: (dx: number, dy: number) => void; resetView?: () => void } | null): void;
+}).setViewHandlers({
+  orbit: (dx, dy) => {
+    const state = menuActor.getSnapshot().value as string;
+    if (state !== 'game') return;
+    if (game.isPaused) return;
+    renderer.orbit(dx, dy);
+  },
+  resetView: () => {
+    const state = menuActor.getSnapshot().value as string;
+    if (state !== 'game') return;
+    if (game.isPaused) return;
+    renderer.resetView();
+  },
+});
+
 // Панели HUD: верхняя (сброс/пауза) и нижняя (сброс/подсказка)
 gameScreen.undo.addEventListener('click', () => game.undo());
 gameScreen.resetBottom.addEventListener('click', () => game.reset());

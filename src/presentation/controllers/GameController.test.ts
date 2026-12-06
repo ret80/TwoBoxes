@@ -24,6 +24,7 @@ class FakeRenderer implements IRenderer {
   startLoop(): void {}
   stopLoop(): void {}
   orbit(): void {}
+  resetView(): void {}
   getCameraAngles(): { yaw: number; pitch: number } {
     return { yaw: 0, pitch: 0 };
   }

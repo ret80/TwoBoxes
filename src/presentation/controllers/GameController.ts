@@ -326,6 +326,11 @@ export class GameController {
     this.gameActor.send({ type: 'UNDO' });
   }
 
+  /** Пауза ли сейчас (для внешних проверок, например орбиты камеры). */
+  get isPaused(): boolean {
+    return this.paused;
+  }
+
   /** Есть ли что откатывать — для состояния кнопки undo. */
   canUndo(): boolean {
     const snapshot = this.gameActor.getSnapshot();

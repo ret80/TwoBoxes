@@ -42,6 +42,11 @@ export class InputAggregator implements IInput {
   private keyboard: KeyboardInput;
   private touch: TouchInput;
   private gamepad: GamepadInput;
+
+  /** Подключить обработчики вида правого стика геймпада. */
+  setViewHandlers(handlers: { orbit?: (dx: number, dy: number) => void; resetView?: () => void } | null): void {
+    this.gamepad.setViewHandlers(handlers);
+  }
   private demoInput: DemoInput;
   private demoDirProvider: (() => Position | null) | null = null;
 

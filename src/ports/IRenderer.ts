@@ -34,6 +34,9 @@ export interface IRenderer {
   /** Текущие углы камеры (радианы). */
   getCameraAngles(): { yaw: number; pitch: number };
 
+  /** Сброс вида камеры к стартовому ракурсу. */
+  resetView(): void;
+
   /** Показать подсказку: едет по фактическим путям кубиков и гаснет. */
   showHint(paths: HintPath[]): void;
 

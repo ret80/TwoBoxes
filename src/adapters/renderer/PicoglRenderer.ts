@@ -1189,6 +1189,11 @@ export class PicoglRenderer implements IRenderer {
     this.updateCamera();
   }
 
+  resetView(): void {
+    this.camera.resetView();
+    this.updateCamera();
+  }
+
   /** Текущие углы камеры: по ним тач переводит свайп в локальные оси уровня. */
   getCameraAngles(): { yaw: number; pitch: number } {
     return this.camera.getAngles();

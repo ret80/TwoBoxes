@@ -128,6 +128,12 @@ export class Camera {
     return { yaw: this.yaw, pitch: this.pitch };
   }
 
+  /** Сброс вида к стартовому ракурсу (как при запуске уровня). */
+  resetView(): void {
+    const pitch = this.mode === 'ortho' ? DEFAULT_PITCH : ISO_PITCH;
+    this.setAngles(DEFAULT_YAW, pitch);
+  }
+
   /**
    * Ориентация из рыскания и наклона.
    * ⚠️ Наклон ПОЛОЖИТЕЛЬНЫЙ: взгляд камеры f = Rx(-θ)·(0,0,-1) = (0, -sinθ, -cosθ)
