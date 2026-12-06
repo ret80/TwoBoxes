@@ -269,12 +269,14 @@ const game = new GameController(
     const state = menuActor.getSnapshot().value as string;
     if (state !== 'game') return;
     if (game.isPaused) return;
+    if (dialogVisible) return;
     renderer.orbit(dx, dy);
   },
   resetView: () => {
     const state = menuActor.getSnapshot().value as string;
     if (state !== 'game') return;
     if (game.isPaused) return;
+    if (dialogVisible) return;
     renderer.resetView();
   },
 });
@@ -592,6 +594,7 @@ for (const [action, menuDir] of DIRECTION_ACTIONS) {
     if (!payload?.dir) return;
     // Ходы демо-компьютера всегда идут в игру, а не в навигацию меню.
     if (payload.demo) {
+      if (dialogVisible) return;
       game.handleDirection(payload.dir);
       return;
     }
@@ -624,11 +627,13 @@ input.on(InputAction.EPISODE_NEXT, () => {
   if (menuActor.getSnapshot().value === 'selector') menuCtrl.nextEpisode();
 });
 input.on(InputAction.RESET, () => {
+  if (dialogVisible) return;
   if (menuActor.getSnapshot().value === 'game') game.reset();
 });
 input.on(InputAction.PAUSE, () => {
-  if (pauseDialog.visible) {
-    pauseDialog.resumeGame();
+  if (dialogVisible) {
+    // Во время любого диалога пауза не должна открываться поверх него.
+    if (pauseDialog.visible) pauseDialog.resumeGame();
     return;
   }
   if (menuActor.getSnapshot().value === 'game') game.pause();
