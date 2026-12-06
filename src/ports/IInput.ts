@@ -19,6 +19,7 @@ export enum InputAction {
 
 export interface InputPayload {
   dir?: Position; // для направлений
+  source?: 'keyboard' | 'gamepad' | 'touch' | 'demo';
   episodeId?: number; // для SELECT_LEVEL
   levelId?: number;
   /** Событие сгенерировано демо-автоигрой, а не игроком. */

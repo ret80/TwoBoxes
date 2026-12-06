@@ -1128,7 +1128,7 @@ export function buildHelpScreen(
 
   panel.appendChild(el('h3', 'help__title', i18n.t('HELP_CTRL_TITLE')));
   const controls = el('ul', 'help__list');
-  for (const key of ['HELP_CTRL_MOVE', 'HELP_CTRL_ORBIT', 'HELP_CTRL_UNDO', 'HELP_CTRL_HINT']) {
+  for (const key of ['HELP_CTRL_MOVE', 'HELP_CTRL_ORBIT', 'HELP_CTRL_UNDO', 'HELP_CTRL_HINT', 'HELP_CTRL_GAMEPAD']) {
     controls.appendChild(el('li', 'help__item', i18n.t(key)));
   }
   panel.appendChild(controls);

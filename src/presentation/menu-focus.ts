@@ -109,13 +109,8 @@ export function moveMenuFocus(dir: 'up' | 'down' | 'left' | 'right'): void {
 
   if (best) {
     best.focus();
+    best.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     lastMoveAt = now;
-  } else {
-    // Некуда двигаться в этом направлении — скроллим контейнер.
-    const panel = container.querySelector<HTMLElement>('.panel--screen, .settings-panel');
-    const target = panel ?? container;
-    const step = dir === 'up' ? -80 : dir === 'down' ? 80 : 0;
-    if (step !== 0) target.scrollBy({ top: step, behavior: 'smooth' });
   }
 }
 

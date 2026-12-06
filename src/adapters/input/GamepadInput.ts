@@ -18,6 +18,13 @@ export class GamepadInput {
     orbit?: (dx: number, dy: number) => void;
     resetView?: () => void;
   } | null = null;
+  private gameHandlers: {
+    onHint?: () => void;
+    onRestartProgress?: (progress: number) => void;
+    onRestart?: () => void;
+  } | null = null;
+  private restartStart: number | null = null;
+  private restartFired = false;
 
   constructor(
     private dispatch: Dispatcher,
@@ -29,6 +36,11 @@ export class GamepadInput {
   /** Подключить/заменить обработчики вида правого стика. */
   setViewHandlers(handlers: { orbit?: (dx: number, dy: number) => void; resetView?: () => void } | null): void {
     this.viewHandlers = handlers;
+  }
+
+  /** Подключить обработчики игровых действий геймпада (подсказка, рестарт). */
+  setGameHandlers(handlers: { onHint?: () => void; onRestartProgress?: (progress: number) => void; onRestart?: () => void } | null): void {
+    this.gameHandlers = handlers;
   }
 
   attach(): void {
@@ -84,6 +96,28 @@ export class GamepadInput {
       [5, InputAction.EPISODE_NEXT], // R1/RB — следующий эпизод в селекторе
       [9, InputAction.PAUSE], // START
     ];
+
+    // Подсказка: кнопка X/□ (2) — мгновенно.
+    const hintPressed = !!pad.buttons[2]?.pressed;
+    if (hintPressed && !this.prevButtons[2]) this.gameHandlers?.onHint?.();
+
+    // Рестарт уровня: кнопка Y/△ (3) удерживается — иконка заполняется,
+    // при полном заполнении происходит сброс уровня.
+    const restartPressed = !!pad.buttons[3]?.pressed;
+    const now = performance.now();
+    if (restartPressed) {
+      if (this.restartStart === null) this.restartStart = now;
+      const progress = Math.min(1, (now - this.restartStart) / 800);
+      this.gameHandlers?.onRestartProgress?.(progress);
+      if (progress >= 1 && !this.restartFired) {
+        this.restartFired = true;
+        this.gameHandlers?.onRestart?.();
+      }
+    } else if (this.restartStart !== null) {
+      this.restartStart = null;
+      this.restartFired = false;
+      this.gameHandlers?.onRestartProgress?.(0);
+    }
 
     // Правый стик: вращение уровня (орбита) — каждый кадр, пока отклонён.
     const rx = pad.axes[2] ?? 0;

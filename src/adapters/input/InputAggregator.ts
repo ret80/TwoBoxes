@@ -47,18 +47,28 @@ export class InputAggregator implements IInput {
   setViewHandlers(handlers: { orbit?: (dx: number, dy: number) => void; resetView?: () => void } | null): void {
     this.gamepad.setViewHandlers(handlers);
   }
+  /** Подключить обработчики игровых действий геймпада. */
+  setGameHandlers(handlers: { onHint?: () => void; onRestartProgress?: (progress: number) => void; onRestart?: () => void } | null): void {
+    this.gamepad.setGameHandlers(handlers);
+  }
   private demoInput: DemoInput;
   private demoDirProvider: (() => Position | null) | null = null;
 
   constructor(getAngles?: ViewAnglesProvider) {
-    this.keyboard = new KeyboardInput((a) => this.dispatch(a, dirPayload(a)));
+    this.keyboard = new KeyboardInput((a) => {
+      const p = dirPayload(a);
+      this.dispatch(a, p ? { ...p, source: 'keyboard' } : { source: 'keyboard' });
+    });
     // Свайп переводится в локальные оси уровня по текущим углам камеры.
-    this.touch = new TouchInput((a, dir) => this.dispatch(a, { dir }), getAngles);
-    this.gamepad = new GamepadInput((a) => this.dispatch(a, dirPayload(a)));
+    this.touch = new TouchInput((a, dir) => this.dispatch(a, { dir, source: 'touch' }), getAngles);
+    this.gamepad = new GamepadInput((a) => {
+      const p = dirPayload(a);
+      this.dispatch(a, p ? { ...p, source: 'gamepad' } : { source: 'gamepad' });
+    });
     // Демо-ходы помечаются флагом `demo`: интерфейс не должен на них реагировать
     // (навигация в меню), а игровое поле — должно.
     this.demoInput = new DemoInput(
-      (a, dir) => this.dispatch(a, { dir, demo: true }),
+      (a, dir) => this.dispatch(a, { dir, demo: true, source: 'demo' }),
       () => this.demoDirProvider?.() ?? null,
     );
   }

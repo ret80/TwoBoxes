@@ -232,9 +232,15 @@
 }
 
 .xmb__item:hover,
+.xmb__item:focus,
 .xmb__item:focus-visible {
   opacity: 0.95;
   outline: none;
+}
+
+.xmb__item:focus {
+  outline: 0.1875rem solid var(--color-dark-blue);
+  outline-offset: 0.25rem;
 }
 
 .xmb__item.is-active {
@@ -818,8 +824,10 @@
 }
 
 .game-topbar .btn:hover,
+.game-topbar .btn:focus,
 .game-topbar .btn:focus-visible,
 .game-bottombar .btn:hover,
+.game-bottombar .btn:focus,
 .game-bottombar .btn:focus-visible {
   background: var(--color-tint-hover);
   box-shadow: none;
@@ -831,6 +839,21 @@
   background: var(--color-tint-press);
   transform: none;
   box-shadow: none;
+}
+
+.game-topbar .btn:focus,
+.game-bottombar .btn:focus {
+  outline: 0.1875rem solid var(--color-dark-blue);
+  outline-offset: 0.125rem;
+}
+
+/* Заполнение иконки рестарта при удержании кнопки геймпада */
+.game-bottombar .btn.is-restarting {
+  background: linear-gradient(
+    90deg,
+    var(--color-tint-hover) calc(var(--restart-progress, 0) * 100%),
+    transparent calc(var(--restart-progress, 0) * 100%)
+  );
 }
 
 /* Нижняя панель: сброс и подсказка */

@@ -27,6 +27,7 @@
 }
 
 .btn:hover,
+.btn:focus,
 .btn:focus-visible {
   background: var(--color-cream-strong);
   box-shadow: var(--shadow-btn-hover);
@@ -38,6 +39,12 @@
   box-shadow: var(--shadow-btn-press);
 }
 
+/* Кольцо фокуса для геймпада/клавиатуры (focus() не всегда даёт :focus-visible) */
+.btn:focus {
+  outline: 0.1875rem solid var(--color-dark-blue);
+  outline-offset: 0.125rem;
+}
+
 /* Смысловые варианты больше не меняют палитру: подложка и текст общие */
 .btn--danger,
 .btn--warning {
@@ -45,8 +52,10 @@
   color: var(--color-coffee);
 }
 .btn--danger:hover,
+.btn--danger:focus,
 .btn--danger:focus-visible,
 .btn--warning:hover,
+.btn--warning:focus,
 .btn--warning:focus-visible {
   background: var(--color-cream-strong);
 }

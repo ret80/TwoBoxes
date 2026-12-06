@@ -277,6 +277,32 @@ const game = new GameController(
   },
 });
 
+// Действия геймпада в игре: подсказка и удержание рестарта.
+(input as unknown as {
+  setGameHandlers(h: { onHint?: () => void; onRestartProgress?: (p: number) => void; onRestart?: () => void } | null): void;
+}).setGameHandlers({
+  onHint: () => {
+    if (dialogVisible) return;
+    if ((menuActor.getSnapshot().value as string) !== 'game') return;
+    gameScreen.hint.click();
+  },
+  onRestartProgress: (progress) => {
+    if (dialogVisible || (menuActor.getSnapshot().value as string) !== 'game') {
+      gameScreen.resetBottom.style.setProperty('--restart-progress', '0');
+      gameScreen.resetBottom.classList.remove('is-restarting');
+      return;
+    }
+    gameScreen.resetBottom.style.setProperty('--restart-progress', String(progress));
+    gameScreen.resetBottom.classList.toggle('is-restarting', progress > 0);
+  },
+  onRestart: () => {
+    if (dialogVisible || (menuActor.getSnapshot().value as string) !== 'game') return;
+    game.reset();
+    gameScreen.resetBottom.style.setProperty('--restart-progress', '0');
+    gameScreen.resetBottom.classList.remove('is-restarting');
+  },
+});
+
 // Панели HUD: верхняя (сброс/пауза) и нижняя (сброс/подсказка)
 gameScreen.undo.addEventListener('click', () => game.undo());
 gameScreen.resetBottom.addEventListener('click', () => game.reset());
@@ -594,6 +620,15 @@ for (const [action, menuDir] of DIRECTION_ACTIONS) {
       game.handleDirection(payload.dir);
       return;
     }
+    // Свайпы на тач-экране не двигают фокус по меню: навигация только
+    // геймпадом (и клавиатурой). В игре свайпы по-прежнему делают ходы.
+    if (payload.source === 'touch') {
+      if (dialogVisible) return;
+      const state = menuActor.getSnapshot().value as string;
+      if (state !== 'game') return;
+      game.handleDirection(payload.dir);
+      return;
+    }
     // Пока открыт любой диалог — стрелки двигают фокус по его кнопкам,
     // а не кубики. Это покрывает паузу, обучение и экран победы.
     if (dialogVisible) {
@@ -652,11 +687,15 @@ input.on(InputAction.RESUME, () => {
   }
 });
 input.on(InputAction.BACK, () => {
-  if (pauseDialog.visible) {
-    pauseDialog.resumeGame();
+  if (dialogVisible) {
+    if (pauseDialog.visible) pauseDialog.resumeGame();
     return;
   }
   const state = menuActor.getSnapshot().value as string;
+  if (state === 'game') {
+    game.undo();
+    return;
+  }
   if (
     state === 'help' ||
     state === 'about' ||
