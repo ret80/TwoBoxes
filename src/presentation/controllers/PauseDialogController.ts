@@ -11,7 +11,6 @@ export class PauseDialogController {
   private container: HTMLElement;
   private i18n: LocaleManager;
   private audio: { pause(): void; resume(): void };
-  private input: { setEnabled(enabled: boolean): void };
   private onResumeGame: () => void;
   private onLevelSelect: () => void;
   private onSettings: () => void;
@@ -22,7 +21,7 @@ export class PauseDialogController {
     container: HTMLElement,
     i18n: LocaleManager,
     audio: { pause(): void; resume(): void },
-    input: { setEnabled(enabled: boolean): void },
+    _input: { setEnabled(enabled: boolean): void },
     handlers: {
       onResume: () => void;
       onLevelSelect: () => void;
@@ -35,7 +34,6 @@ export class PauseDialogController {
     this.container = container;
     this.i18n = i18n;
     this.audio = audio;
-    this.input = input;
     this.onResumeGame = handlers.onResume;
     this.onLevelSelect = handlers.onLevelSelect;
     this.onSettings = handlers.onSettings;
@@ -52,13 +50,11 @@ export class PauseDialogController {
       onResume: () => {
         this.hide();
         this.audio.resume();
-        this.input.setEnabled(true);
         this.onResumeGame();
       },
       onLevelSelect: () => {
         this.hide();
         this.audio.resume();
-        this.input.setEnabled(true);
         this.onLevelSelect();
       },
       // Настройки открываются поверх паузы: игра, звук и ввод остаются
@@ -70,7 +66,6 @@ export class PauseDialogController {
       onMainMenu: () => {
         this.hide();
         this.audio.resume();
-        this.input.setEnabled(true);
         this.onMainMenu();
       },
     });
@@ -80,9 +75,19 @@ export class PauseDialogController {
 
   show(): void {
     this.audio.pause();
-    this.input.setEnabled(false);
     this.root.classList.remove('dialog--hidden');
     this.onVisibility?.(true);
+    // Геймпад/клавиатура: фокус на первой кнопке диалога.
+    window.requestAnimationFrame(() => {
+      this.root.querySelector<HTMLElement>('button:not([disabled])')?.focus();
+    });
+  }
+
+  /** Закрыть паузу и вернуться в игру (для геймпада/клавиатуры). */
+  resumeGame(): void {
+    this.hide();
+    this.audio.resume();
+    this.onResumeGame();
   }
 
   hide(): void {

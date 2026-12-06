@@ -109,6 +109,9 @@ export class CompletedDialogController {
     this.root.classList.remove('dialog--hidden');
     this.audio.playSfx('message-appear');
     this.onVisibility?.(true);
+    window.requestAnimationFrame(() => {
+      this.root.querySelector<HTMLElement>('button:not([disabled])')?.focus();
+    });
     void this.titleEl;
   }
 

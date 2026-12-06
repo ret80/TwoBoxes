@@ -21,6 +21,10 @@ function focusables(container: HTMLElement): HTMLElement[] {
 }
 
 function activeScreen(): HTMLElement | null {
+  // Всплывающий диалог (пауза, победа, обучение) поверх всего: навигация
+  // геймпадом идёт по его кнопкам, а не по экрану под ним.
+  const dialog = document.querySelector<HTMLElement>('.dialog:not(.dialog--hidden)');
+  if (dialog) return dialog;
   // Игровой экран (.screen--game) и главное меню часто остаются видимыми
   // под всплывающим подменю, поэтому выбираем именно подменю.
   const visible = [...document.querySelectorAll<HTMLElement>('.screen:not(.screen--hidden)')];

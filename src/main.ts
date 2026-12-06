@@ -555,7 +555,6 @@ const tutorialDialog = new TutorialDialogController(dialogRoot, i18n, audio, {
   setEnabled: (enabled) => config.set('tutorial', enabled),
   onVisibility: (visible) => {
     setDialogVisible(visible);
-    input.setEnabled(!visible);
   },
 });
 
@@ -596,6 +595,12 @@ for (const [action, menuDir] of DIRECTION_ACTIONS) {
       game.handleDirection(payload.dir);
       return;
     }
+    // Пока открыт любой диалог — стрелки двигают фокус по его кнопкам,
+    // а не кубики. Это покрывает паузу, обучение и экран победы.
+    if (dialogVisible) {
+      moveMenuFocus(menuDir);
+      return;
+    }
     const state = menuActor.getSnapshot().value as string;
 
     if (state === 'mmenu') {
@@ -622,9 +627,18 @@ input.on(InputAction.RESET, () => {
   if (menuActor.getSnapshot().value === 'game') game.reset();
 });
 input.on(InputAction.PAUSE, () => {
+  if (pauseDialog.visible) {
+    pauseDialog.resumeGame();
+    return;
+  }
   if (menuActor.getSnapshot().value === 'game') game.pause();
 });
 input.on(InputAction.RESUME, () => {
+  // Диалог поверх поля: A/× активирует сфокусированную кнопку.
+  if (dialogVisible) {
+    activateMenuFocus();
+    return;
+  }
   const state = menuActor.getSnapshot().value as string;
   // Enter / A/×: в главном меню активируют выбранную иконку.
   if (state === 'mmenu') {
@@ -637,6 +651,10 @@ input.on(InputAction.RESUME, () => {
   }
 });
 input.on(InputAction.BACK, () => {
+  if (pauseDialog.visible) {
+    pauseDialog.resumeGame();
+    return;
+  }
   const state = menuActor.getSnapshot().value as string;
   if (
     state === 'help' ||
