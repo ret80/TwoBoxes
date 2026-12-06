@@ -1153,6 +1153,7 @@ export function buildAboutScreen(
   panel.appendChild(el('p', undefined, 'Program: Alexey Dyadchenko'));
   panel.appendChild(el('p', undefined, 'Art: Olga Iva'));
   panel.appendChild(el('p', undefined, 'Level Design: Nikolay Unknow'));
+  panel.appendChild(el('p', undefined, 'QA: Yuri Dyadchenko'));
   const back = el('button', 'btn btn--back', i18n.t('BACK'));
   back.addEventListener('click', cb.onBack);
   root.append(panel, back, hideLayer('bottom'));
