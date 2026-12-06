@@ -158,6 +158,9 @@ const resetAllSettings = (): void => {
 const renderer = new PicoglRenderer();
 const audio = new WebAudioPlayer();
 const input = new InputAggregator(() => renderer.getCameraAngles());
+input.setConnectionHandler((connected) => {
+  document.body.classList.toggle('gamepad-connected', connected);
+});
 const modality = new ModalityTracker();
 
 /**

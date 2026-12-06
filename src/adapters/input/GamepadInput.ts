@@ -25,6 +25,8 @@ export class GamepadInput {
   } | null = null;
   private restartStart: number | null = null;
   private restartFired = false;
+  private connected = false;
+  private connectionHandler: ((connected: boolean) => void) | null = null;
 
   constructor(
     private dispatch: Dispatcher,
@@ -41,6 +43,11 @@ export class GamepadInput {
   /** Подключить обработчики игровых действий геймпада (подсказка, рестарт). */
   setGameHandlers(handlers: { onHint?: () => void; onRestartProgress?: (progress: number) => void; onRestart?: () => void } | null): void {
     this.gameHandlers = handlers;
+  }
+
+  /** Подписка на подключение/отключение геймпада (для UI-рамок фокуса). */
+  setConnectionHandler(handler: ((connected: boolean) => void) | null): void {
+    this.connectionHandler = handler;
   }
 
   attach(): void {
@@ -63,6 +70,11 @@ export class GamepadInput {
   pollOnce(navigatorRef: Navigator = navigator): void {
     const pads = navigatorRef.getGamepads?.() ?? [];
     const pad = Array.from(pads).find((p) => p && p.connected);
+    const isConnected = !!pad;
+    if (isConnected !== this.connected) {
+      this.connected = isConnected;
+      this.connectionHandler?.(isConnected);
+    }
     if (!pad) return;
 
     // D-pad (standart mapping: 12=up, 13=down, 14=left, 15=right)

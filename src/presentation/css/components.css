@@ -39,8 +39,9 @@
   box-shadow: var(--shadow-btn-press);
 }
 
-/* Кольцо фокуса для геймпада/клавиатуры (focus() не всегда даёт :focus-visible) */
-.btn:focus {
+/* Кольцо фокуса для геймпада/клавиатуры (focus() не всегда даёт :focus-visible).
+   Показываем только при активном геймпаде, чтобы без контроллера рамок не было. */
+.gamepad-connected .btn:focus {
   outline: 0.1875rem solid var(--color-dark-blue);
   outline-offset: 0.125rem;
 }
@@ -132,7 +133,7 @@
 
 .lvl-card:hover:not(:disabled),
 .lvl-card:focus-visible:not(:disabled),
-.lvl-card:focus:not(:disabled) {
+.gamepad-connected .lvl-card:focus:not(:disabled) {
   background: var(--color-cream-strong);
   outline: 0.1875rem solid var(--color-dark-blue);
   outline-offset: 0.1875rem;

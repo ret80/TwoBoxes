@@ -51,6 +51,10 @@ export class InputAggregator implements IInput {
   setGameHandlers(handlers: { onHint?: () => void; onRestartProgress?: (progress: number) => void; onRestart?: () => void } | null): void {
     this.gamepad.setGameHandlers(handlers);
   }
+  /** Подписка на подключение/отключение геймпада. */
+  setConnectionHandler(handler: ((connected: boolean) => void) | null): void {
+    this.gamepad.setConnectionHandler(handler);
+  }
   private demoInput: DemoInput;
   private demoDirProvider: (() => Position | null) | null = null;
 

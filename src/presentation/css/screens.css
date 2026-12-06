@@ -238,7 +238,7 @@
   outline: none;
 }
 
-.xmb__item:focus {
+.gamepad-connected .xmb__item:focus {
   outline: 0.1875rem solid var(--color-dark-blue);
   outline-offset: 0.25rem;
 }
@@ -841,8 +841,8 @@
   box-shadow: none;
 }
 
-.game-topbar .btn:focus,
-.game-bottombar .btn:focus {
+.gamepad-connected .game-topbar .btn:focus,
+.gamepad-connected .game-bottombar .btn:focus {
   outline: 0.1875rem solid var(--color-dark-blue);
   outline-offset: 0.125rem;
 }
