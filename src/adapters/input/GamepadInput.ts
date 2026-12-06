@@ -66,6 +66,8 @@ export class GamepadInput {
     const buttonActions: [number, InputAction][] = [
       [0, InputAction.RESUME], // A/×
       [1, InputAction.BACK], // B/○
+      [4, InputAction.EPISODE_PREV], // L1/LB — предыдущий эпизод в селекторе
+      [5, InputAction.EPISODE_NEXT], // R1/RB — следующий эпизод в селекторе
       [9, InputAction.PAUSE], // START
     ];
     for (const [idx, action] of buttonActions) {

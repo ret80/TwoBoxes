@@ -13,6 +13,8 @@ export enum InputAction {
   BACK = 'BACK',
   PAUSE = 'PAUSE',
   SELECT_LEVEL = 'SELECT_LEVEL',
+  EPISODE_PREV = 'EPISODE_PREV',
+  EPISODE_NEXT = 'EPISODE_NEXT',
 }
 
 export interface InputPayload {

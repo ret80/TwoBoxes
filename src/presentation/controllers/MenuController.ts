@@ -301,6 +301,12 @@ export class MenuController {
     if (this.pendingLevel) {
       this.markLevelPending(this.pendingLevel.episodeId, this.pendingLevel.levelId);
     }
+    if (this.current === 'selector') {
+      this.screens
+        .get('selector')
+        ?.querySelector<HTMLElement>('.lvl-card:not(:disabled)')
+        ?.focus();
+    }
   }
 
   /** Подключить фоновую генерацию уровней (воркер эпизода 2). */
@@ -945,5 +951,39 @@ export class MenuController {
   hideAll(): void {
     this.current = '';
     for (const s of this.screens.values()) s.classList.add('screen--hidden');
+  }
+
+  /** Перейти к предыдущему эпизоду в селекторе (геймпад L). */
+  prevEpisode(): void {
+    this.switchEpisode(-1);
+  }
+
+  /** Перейти к следующему эпизоду в селекторе (геймпад R). */
+  nextEpisode(): void {
+    this.switchEpisode(1);
+  }
+
+  /** Переместить фокус на первый уровень указанного эпизода. */
+  private switchEpisode(offset: -1 | 1): void {
+    if (this.current !== 'selector') return;
+    const selector = this.screens.get('selector');
+    if (!selector) return;
+    const grids = [...selector.querySelectorAll<HTMLElement>('.selector-grid')];
+    if (grids.length === 0) return;
+    let idx = 0;
+    const cur = document.activeElement as HTMLElement | null;
+    if (cur && cur.classList.contains('lvl-card')) {
+      const found = grids.findIndex((g) => g.contains(cur));
+      if (found >= 0) idx = found;
+    }
+    let next = idx + offset;
+    next = Math.max(0, Math.min(grids.length - 1, next));
+    const card =
+      grids[next].querySelector<HTMLElement>('.lvl-card:not(:disabled)') ??
+      grids[next].querySelector<HTMLElement>('.lvl-card');
+    if (card) {
+      card.focus();
+      card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
   }
 }

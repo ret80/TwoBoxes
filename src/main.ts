@@ -594,6 +594,12 @@ for (const [action, menuDir] of DIRECTION_ACTIONS) {
     if (state === 'game') game.handleDirection(payload.dir);
   });
 }
+input.on(InputAction.EPISODE_PREV, () => {
+  if (menuActor.getSnapshot().value === 'selector') menuCtrl.prevEpisode();
+});
+input.on(InputAction.EPISODE_NEXT, () => {
+  if (menuActor.getSnapshot().value === 'selector') menuCtrl.nextEpisode();
+});
 input.on(InputAction.RESET, () => {
   if (menuActor.getSnapshot().value === 'game') game.reset();
 });

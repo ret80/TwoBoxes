@@ -380,6 +380,11 @@
   grid-template-columns: 1fr auto;
   align-items: center;
   gap: 0.5rem 0.875rem;
+  border-radius: 0.625rem;
+}
+
+.settings-row:focus-within {
+  background: var(--color-cream-strong);
 }
 
 .settings-row__label {
@@ -412,6 +417,12 @@
   cursor: pointer;
 }
 
+.settings-row__range:focus {
+  outline: none;
+  box-shadow: 0 0 0 0.1875rem var(--color-dark-blue);
+  border-radius: 0.25rem;
+}
+
 /* Отладочное меню: переключатель FPS и выбор проекции */
 .screen--debug .settings-row {
   grid-template-columns: 1fr;
@@ -427,6 +438,12 @@
   height: 1.375rem;
   accent-color: var(--color-dark-blue);
   cursor: pointer;
+}
+
+.settings-row__check:focus {
+  outline: none;
+  box-shadow: 0 0 0 0.1875rem var(--color-dark-blue);
+  border-radius: 0.25rem;
 }
 
 /* Чекбокс обучения в настройках: строка целиком кликабельна, как в отладке. */
@@ -453,9 +470,22 @@
   letter-spacing: 0.03em;
 }
 
+.settings-row__select:focus,
+.settings-row__input:focus,
+.lang-switch__btn:focus {
+  outline: 0.1875rem solid var(--color-dark-blue);
+  outline-offset: 0.125rem;
+}
+
 .settings-row__input::placeholder {
   color: var(--color-text-dim);
   letter-spacing: 0;
+}
+
+.settings-row__input:focus {
+  outline: 0.1875rem solid var(--color-dark-blue);
+  outline-offset: 0.125rem;
+  border-color: var(--color-dark-blue);
 }
 
 /* Сид и кнопка очистки: поле занимает строку, кнопка стоит справа. */

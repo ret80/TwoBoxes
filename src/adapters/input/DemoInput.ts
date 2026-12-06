@@ -39,6 +39,8 @@ export class DemoInput {
     [InputAction.BACK]: 0,
     [InputAction.PAUSE]: 0,
     [InputAction.SELECT_LEVEL]: 0,
+    [InputAction.EPISODE_PREV]: 0,
+    [InputAction.EPISODE_NEXT]: 0,
   };
 
   constructor(
