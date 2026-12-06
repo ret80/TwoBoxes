@@ -21,7 +21,6 @@ export class PauseDialogController {
     container: HTMLElement,
     i18n: LocaleManager,
     audio: { pause(): void; resume(): void },
-    _input: { setEnabled(enabled: boolean): void },
     handlers: {
       onResume: () => void;
       onLevelSelect: () => void;

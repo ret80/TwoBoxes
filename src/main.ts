@@ -483,7 +483,7 @@ const setDialogVisible = (visible: boolean): void => {
   hudRoot.classList.toggle('hud--hidden', visible);
 };
 
-const pauseDialog = new PauseDialogController(dialogRoot, i18n, audio, input, {
+const pauseDialog = new PauseDialogController(dialogRoot, i18n, audio, {
   onResume: () => game.resume(),
   onLevelSelect: () => menuActor.send({ type: 'BACK' }),
   // Настройки из паузы: игра остаётся замороженной, а «Назад» в настройках
