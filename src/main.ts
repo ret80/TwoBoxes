@@ -267,16 +267,12 @@ const game = new GameController(
 }).setViewHandlers({
   orbit: (dx, dy) => {
     const state = menuActor.getSnapshot().value as string;
-    if (state !== 'game') return;
-    if (game.isPaused) return;
-    if (dialogVisible) return;
+    if (state !== 'game' || dialogVisible) return;
     renderer.orbit(dx, dy);
   },
   resetView: () => {
     const state = menuActor.getSnapshot().value as string;
-    if (state !== 'game') return;
-    if (game.isPaused) return;
-    if (dialogVisible) return;
+    if (state !== 'game' || dialogVisible) return;
     renderer.resetView();
   },
 });
