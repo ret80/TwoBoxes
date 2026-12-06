@@ -42,6 +42,7 @@ import { InputAction } from '@ports/IInput';
 import type { ProjectionMode } from '@ports/IRenderer';
 import { LocaleManager } from '@presentation/i18n/LocaleManager';
 import { MenuController, type MenuDirection } from '@presentation/controllers/MenuController';
+import { moveMenuFocus, activateMenuFocus } from '@presentation/menu-focus';
 import { GameController } from '@presentation/controllers/GameController';
 import { PauseDialogController } from '@presentation/controllers/PauseDialogController';
 import { CompletedDialogController } from '@presentation/controllers/CompletedDialogController';
@@ -578,8 +579,15 @@ for (const [action, menuDir] of DIRECTION_ACTIONS) {
       return;
     }
     const state = menuActor.getSnapshot().value as string;
+
     if (state === 'mmenu') {
       menuCtrl.navigate(menuDir);
+      return;
+    }
+    // В подменю (выбор уровня, настройки, помощь и т.д.) стрелки двигают
+    // фокус между элементами — геймпад и клавиатура работают одинаково.
+    if (state === 'selector' || state === 'settings' || state === 'help' || state === 'about' || state === 'debug') {
+      moveMenuFocus(menuDir);
       return;
     }
     // Вне игры кубиками управляет только демо-компьютер, а не игрок.
@@ -593,8 +601,16 @@ input.on(InputAction.PAUSE, () => {
   if (menuActor.getSnapshot().value === 'game') game.pause();
 });
 input.on(InputAction.RESUME, () => {
+  const state = menuActor.getSnapshot().value as string;
   // Enter / A/×: в главном меню активируют выбранную иконку.
-  if (menuActor.getSnapshot().value === 'mmenu') menuCtrl.activate();
+  if (state === 'mmenu') {
+    menuCtrl.activate();
+    return;
+  }
+  // В подменю — активировать сфокусированный элемент (кнопка/чекбокс/селект).
+  if (state === 'selector' || state === 'settings' || state === 'help' || state === 'about' || state === 'debug') {
+    activateMenuFocus();
+  }
 });
 input.on(InputAction.BACK, () => {
   const state = menuActor.getSnapshot().value as string;

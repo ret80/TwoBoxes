@@ -992,7 +992,7 @@ function cellFigure(kind: MechanicId): SVGSVGElement {
     focusable: 'false',
   });
   svg.classList.add('help__cellIcon');
-  const dark = kind === 'trap';
+  const dark = kind === 'trap' || kind === 'trapRelease';
   svg.append(
     svgNode('rect', {
       x: '4',
@@ -1016,6 +1016,14 @@ function cellFigure(kind: MechanicId): SVGSVGElement {
     svg.append(
       svgNode('circle', { cx: '16', cy: '20', r: '3.2', fill: CELL_ACCENT.trap }),
       svgNode('circle', { cx: '24', cy: '20', r: '3.2', fill: CELL_ACCENT.trap }),
+    );
+  } else if (kind === 'trapRelease') {
+    // Ловушка (тёмная клетка с двумя точками) и зелёная кнопка освобождения.
+    svg.append(
+      svgNode('circle', { cx: '15', cy: '20', r: '3', fill: CELL_ACCENT.trap }),
+      svgNode('circle', { cx: '23', cy: '20', r: '3', fill: CELL_ACCENT.trap }),
+      svgNode('circle', { cx: '31', cy: '11', r: '5', fill: '#45a873' }),
+      svgNode('circle', { cx: '31', cy: '11', r: '2', fill: '#f7f2e7' }),
     );
   } else if (kind === 'rotator') {
     // Направленный угол: вход снизу, выход вправо. Точка у входа отличает
